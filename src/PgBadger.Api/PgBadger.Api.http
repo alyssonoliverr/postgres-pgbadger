@@ -1,0 +1,21 @@
+@PgBadgerApi_HostAddress = http://localhost:5200
+
+GET {{PgBadgerApi_HostAddress}}/health
+Accept: application/json
+
+###
+
+GET {{PgBadgerApi_HostAddress}}/metrics/overview
+Accept: application/json
+
+###
+
+GET {{PgBadgerApi_HostAddress}}/metrics/errors
+Accept: application/json
+
+###
+
+GET {{PgBadgerApi_HostAddress}}/metrics/slow-queries
+Accept: application/json
+
+###
