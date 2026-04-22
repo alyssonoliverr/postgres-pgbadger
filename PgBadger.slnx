@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PgBadger.Api/PgBadger.Api.csproj" />
+    <Project Path="src/PgBadger.Application/PgBadger.Application.csproj" />
+    <Project Path="src/PgBadger.Domain/PgBadger.Domain.csproj" />
+    <Project Path="src/PgBadger.Infrastructure/PgBadger.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PgBadger.Tests/PgBadger.Tests.csproj" />
+  </Folder>
+</Solution>
