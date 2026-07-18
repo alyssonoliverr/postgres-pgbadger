@@ -9,11 +9,26 @@ namespace PgBadger.Api.Controllers;
 public sealed class HealthController(ReportHealthService healthService) : ControllerBase
 {
     [HttpGet]
-    [EndpointSummary("Returns service health.")]
-    [EndpointDescription("Returns a lightweight service status without validating every configured source.")]
+    [HttpGet("live")]
+    [EndpointSummary("Returns API liveness.")]
+    [EndpointDescription("Confirms that the API process is running without validating configured report sources.")]
     [ProducesResponseType<HealthResponse>(StatusCodes.Status200OK)]
-    public ActionResult<HealthResponse> Get()
+    public ActionResult<HealthResponse> GetLiveness()
     {
-        return Ok(healthService.GetHealth());
+        return Ok(healthService.GetLiveness());
+    }
+
+    [HttpGet("ready")]
+    [EndpointSummary("Returns API readiness.")]
+    [EndpointDescription("Validates that every configured source exists and contains a supported pgBadger JSON report.")]
+    [ProducesResponseType<ReadinessHealthResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ReadinessHealthResponse>(StatusCodes.Status503ServiceUnavailable)]
+    public async Task<ActionResult<ReadinessHealthResponse>> GetReadiness(CancellationToken cancellationToken)
+    {
+        var response = await healthService.GetReadinessAsync(cancellationToken);
+
+        return response.Ready
+            ? Ok(response)
+            : StatusCode(StatusCodes.Status503ServiceUnavailable, response);
     }
 }

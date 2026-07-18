@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using PgBadger.Api.Validation;
 using PgBadger.Application.DTOs;
 using PgBadger.Application.Interfaces;
 
@@ -17,8 +18,6 @@ public sealed class CompareController(IPgBadgerComparisonService comparisonServi
     public async Task<IActionResult> CompareOverview(
         [FromQuery] string? left,
         [FromQuery] string? right,
-        [FromQuery] DateTime? from,
-        [FromQuery] DateTime? to,
         [FromQuery] double? thresholdMs,
         CancellationToken cancellationToken)
     {
@@ -28,12 +27,22 @@ public sealed class CompareController(IPgBadgerComparisonService comparisonServi
             return validationError;
         }
 
-        return Ok(await comparisonService.CompareOverviewAsync(left!, right!, new MetricFilters(From: from, To: to, ThresholdMs: thresholdMs), cancellationToken));
+        var filterError = MetricFilterValidator.Validate(thresholdMs: thresholdMs);
+        if (filterError is not null)
+        {
+            return BadRequest(filterError);
+        }
+
+        return Ok(await comparisonService.CompareOverviewAsync(
+            left!,
+            right!,
+            new MetricFilters(ThresholdMs: thresholdMs),
+            cancellationToken));
     }
 
     [HttpGet("errors")]
     [EndpointSummary("Compares aggregated errors between two sources.")]
-    [EndpointDescription("Requires left and right source names. Supports limit.")]
+    [EndpointDescription("Requires left and right source names. Optional limit controls the number of returned error groups.")]
     [ProducesResponseType<CompareErrorsResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
@@ -41,8 +50,6 @@ public sealed class CompareController(IPgBadgerComparisonService comparisonServi
         [FromQuery] string? left,
         [FromQuery] string? right,
         [FromQuery] int? limit,
-        [FromQuery] DateTime? from,
-        [FromQuery] DateTime? to,
         CancellationToken cancellationToken)
     {
         var validationError = ValidateSources(left, right);
@@ -51,7 +58,17 @@ public sealed class CompareController(IPgBadgerComparisonService comparisonServi
             return validationError;
         }
 
-        return Ok(await comparisonService.CompareErrorsAsync(left!, right!, new MetricFilters(limit, from, to), cancellationToken));
+        var filterError = MetricFilterValidator.Validate(limit: limit);
+        if (filterError is not null)
+        {
+            return BadRequest(filterError);
+        }
+
+        return Ok(await comparisonService.CompareErrorsAsync(
+            left!,
+            right!,
+            new MetricFilters(Limit: limit),
+            cancellationToken));
     }
 
     [HttpGet("slow-queries")]
@@ -75,7 +92,17 @@ public sealed class CompareController(IPgBadgerComparisonService comparisonServi
             return validationError;
         }
 
-        return Ok(await comparisonService.CompareSlowQueriesAsync(left!, right!, new MetricFilters(limit, from, to, thresholdMs), cancellationToken));
+        var filterError = MetricFilterValidator.Validate(limit, from, to, thresholdMs);
+        if (filterError is not null)
+        {
+            return BadRequest(filterError);
+        }
+
+        return Ok(await comparisonService.CompareSlowQueriesAsync(
+            left!,
+            right!,
+            new MetricFilters(limit, from, to, thresholdMs),
+            cancellationToken));
     }
 
     private ActionResult? ValidateSources(string? left, string? right)

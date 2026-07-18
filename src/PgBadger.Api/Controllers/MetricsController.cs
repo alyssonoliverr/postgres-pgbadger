@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using PgBadger.Api.Validation;
 using PgBadger.Application.DTOs;
 using PgBadger.Application.Interfaces;
 
@@ -10,15 +11,13 @@ public sealed class MetricsController(IPgBadgerMetricsService metricsService) : 
 {
     [HttpGet("overview")]
     [EndpointSummary("Returns normalized overview metrics for a report source.")]
-    [EndpointDescription("Requires source. Optional from/to are accepted for future time-window support; overview currently uses the full report.")]
+    [EndpointDescription("Requires source. Optional thresholdMs controls which ranked queries are treated as slow.")]
     [ProducesResponseType<MetricsOverviewResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status422UnprocessableEntity)]
     public async Task<IActionResult> GetOverview(
         [FromQuery] string? source,
-        [FromQuery] DateTime? from,
-        [FromQuery] DateTime? to,
         [FromQuery] double? thresholdMs,
         CancellationToken cancellationToken)
     {
@@ -27,12 +26,21 @@ public sealed class MetricsController(IPgBadgerMetricsService metricsService) : 
             return BadRequest(new ApiErrorResponse("Source is required"));
         }
 
-        return Ok(await metricsService.GetOverviewAsync(source, new MetricFilters(From: from, To: to, ThresholdMs: thresholdMs), cancellationToken));
+        var filterError = MetricFilterValidator.Validate(thresholdMs: thresholdMs);
+        if (filterError is not null)
+        {
+            return BadRequest(filterError);
+        }
+
+        return Ok(await metricsService.GetOverviewAsync(
+            source,
+            new MetricFilters(ThresholdMs: thresholdMs),
+            cancellationToken));
     }
 
     [HttpGet("errors")]
     [EndpointSummary("Returns aggregated errors for a report source.")]
-    [EndpointDescription("Requires source. Supports limit; from/to are accepted for future time-window support.")]
+    [EndpointDescription("Requires source. Optional limit controls the number of returned error groups.")]
     [ProducesResponseType<IReadOnlyList<ErrorMetricResponse>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
@@ -40,8 +48,6 @@ public sealed class MetricsController(IPgBadgerMetricsService metricsService) : 
     public async Task<IActionResult> GetErrors(
         [FromQuery] string? source,
         [FromQuery] int? limit,
-        [FromQuery] DateTime? from,
-        [FromQuery] DateTime? to,
         CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(source))
@@ -49,7 +55,16 @@ public sealed class MetricsController(IPgBadgerMetricsService metricsService) : 
             return BadRequest(new ApiErrorResponse("Source is required"));
         }
 
-        return Ok(await metricsService.GetErrorsAsync(source, new MetricFilters(Limit: limit, From: from, To: to), cancellationToken));
+        var filterError = MetricFilterValidator.Validate(limit: limit);
+        if (filterError is not null)
+        {
+            return BadRequest(filterError);
+        }
+
+        return Ok(await metricsService.GetErrorsAsync(
+            source,
+            new MetricFilters(Limit: limit),
+            cancellationToken));
     }
 
     [HttpGet("slow-queries")]
@@ -72,6 +87,15 @@ public sealed class MetricsController(IPgBadgerMetricsService metricsService) : 
             return BadRequest(new ApiErrorResponse("Source is required"));
         }
 
-        return Ok(await metricsService.GetSlowQueriesAsync(source, new MetricFilters(limit, from, to, thresholdMs), cancellationToken));
+        var filterError = MetricFilterValidator.Validate(limit, from, to, thresholdMs);
+        if (filterError is not null)
+        {
+            return BadRequest(filterError);
+        }
+
+        return Ok(await metricsService.GetSlowQueriesAsync(
+            source,
+            new MetricFilters(limit, from, to, thresholdMs),
+            cancellationToken));
     }
 }
