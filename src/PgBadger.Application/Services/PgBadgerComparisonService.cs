@@ -31,8 +31,8 @@ public sealed class PgBadgerComparisonService(IPgBadgerMetricsService metricsSer
                 TotalConnectionsPercent: PercentDiff(leftComparable.TotalConnections, rightComparable.TotalConnections),
                 TotalSessionsAbsolute: AbsoluteDiff(leftComparable.TotalSessions, rightComparable.TotalSessions),
                 TotalSessionsPercent: PercentDiff(leftComparable.TotalSessions, rightComparable.TotalSessions),
-                SlowQueryCountAbsolute: AbsoluteDiff(leftComparable.SlowQueryCount, rightComparable.SlowQueryCount),
-                SlowQueryCountPercent: PercentDiff(leftComparable.SlowQueryCount, rightComparable.SlowQueryCount),
+                SlowQuerySampleCountAbsolute: AbsoluteDiff(leftComparable.SlowQuerySampleCount, rightComparable.SlowQuerySampleCount),
+                SlowQuerySampleCountPercent: PercentDiff(leftComparable.SlowQuerySampleCount, rightComparable.SlowQuerySampleCount),
                 SlowestQueryDurationMsAbsolute: AbsoluteDiff(leftComparable.SlowestQueryDurationMs, rightComparable.SlowestQueryDurationMs),
                 SlowestQueryDurationMsPercent: PercentDiff(leftComparable.SlowestQueryDurationMs, rightComparable.SlowestQueryDurationMs),
                 AverageQueryDurationMsAbsolute: NullableAbsoluteDiff(leftComparable.AverageQueryDurationMs, rightComparable.AverageQueryDurationMs),
@@ -86,19 +86,20 @@ public sealed class PgBadgerComparisonService(IPgBadgerMetricsService metricsSer
         MetricFilters filters,
         CancellationToken cancellationToken)
     {
-        var leftQueries = await metricsService.GetSlowQueriesAsync(left, filters, cancellationToken);
-        var rightQueries = await metricsService.GetSlowQueriesAsync(right, filters, cancellationToken);
+        var comparisonFilters = filters with { Limit = null };
+        var leftQueries = await metricsService.GetSlowQueriesAsync(left, comparisonFilters, cancellationToken);
+        var rightQueries = await metricsService.GetSlowQueriesAsync(right, comparisonFilters, cancellationToken);
         var leftSlowest = leftQueries.FirstOrDefault()?.DurationMs ?? 0;
         var rightSlowest = rightQueries.FirstOrDefault()?.DurationMs ?? 0;
 
         return new CompareSlowQueriesResponse(
             LeftSource: left,
             RightSource: right,
-            Left: leftQueries,
-            Right: rightQueries,
+            Left: ApplyLimit(leftQueries, filters.Limit),
+            Right: ApplyLimit(rightQueries, filters.Limit),
             Diff: new SlowQueryComparisonSummary(
-                SlowQueryCountAbsolute: rightQueries.Count - leftQueries.Count,
-                SlowQueryCountPercent: PercentDiff(leftQueries.Count, rightQueries.Count),
+                SlowQuerySampleCountAbsolute: rightQueries.Count - leftQueries.Count,
+                SlowQuerySampleCountPercent: PercentDiff(leftQueries.Count, rightQueries.Count),
                 SlowestQueryDurationMsAbsolute: rightSlowest - leftSlowest,
                 SlowestQueryDurationMsPercent: PercentDiff(leftSlowest, rightSlowest)));
     }
@@ -109,10 +110,13 @@ public sealed class PgBadgerComparisonService(IPgBadgerMetricsService metricsSer
             overview.TotalErrors,
             overview.TotalConnections,
             overview.TotalSessions,
-            overview.SlowQueryCount,
+            overview.SlowQuerySampleCount,
             overview.SlowestQueryDurationMs,
             overview.AverageQueryDurationMs,
             overview.ReportPeriod);
+
+    private static IReadOnlyList<T> ApplyLimit<T>(IReadOnlyList<T> items, int? limit) =>
+        limit is > 0 ? items.Take(limit.Value).ToArray() : items;
 
     private static double AbsoluteDiff(double left, double right) => right - left;
 

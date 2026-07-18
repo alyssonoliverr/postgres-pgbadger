@@ -21,7 +21,7 @@ public sealed class PgBadgerReportMapperTests
         overview.TotalErrors.Should().Be(3);
         overview.TotalConnections.Should().Be(4);
         overview.TotalSessions.Should().Be(2);
-        overview.SlowQueryCount.Should().Be(2);
+        overview.SlowQuerySampleCount.Should().Be(2);
         overview.SlowestQueryDurationMs.Should().Be(2000.5);
         overview.AverageQueryDurationMs.Should().Be(1500.25);
         overview.ReportPeriod.FirstLogAt.Should().NotBeNull();
