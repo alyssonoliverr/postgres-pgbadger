@@ -28,7 +28,7 @@ public sealed class PgBadgerReportMapper : IPgBadgerReportMapper
             TotalErrors: totalErrors,
             TotalConnections: reportRoot.GetObjectProperty("connection_info")?.GetObjectProperty("postgres")?.GetInt64Property("count") ?? 0,
             TotalSessions: reportRoot.GetObjectProperty("session_info")?.GetObjectProperty("postgres")?.GetInt64Property("count") ?? 0,
-            SlowQueryCount: slowQueries.Count,
+            SlowQuerySampleCount: slowQueries.Count,
             SlowestQueryDurationMs: slowQueries.FirstOrDefault()?.DurationMs ?? 0,
             AverageQueryDurationMs: totalQueries > 0 ? totalQueryDuration / totalQueries : null,
             ReportPeriod: new ReportPeriodResponse(

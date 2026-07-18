@@ -8,7 +8,7 @@ public sealed record CompareSlowQueriesResponse(
     SlowQueryComparisonSummary Diff);
 
 public sealed record SlowQueryComparisonSummary(
-    long SlowQueryCountAbsolute,
-    double? SlowQueryCountPercent,
+    long SlowQuerySampleCountAbsolute,
+    double? SlowQuerySampleCountPercent,
     double SlowestQueryDurationMsAbsolute,
     double? SlowestQueryDurationMsPercent);

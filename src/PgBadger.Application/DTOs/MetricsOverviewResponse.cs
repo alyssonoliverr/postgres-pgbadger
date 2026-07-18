@@ -6,7 +6,7 @@ public sealed record MetricsOverviewResponse(
     long TotalErrors,
     long TotalConnections,
     long TotalSessions,
-    long SlowQueryCount,
+    long SlowQuerySampleCount,
     double SlowestQueryDurationMs,
     double? AverageQueryDurationMs,
     ReportPeriodResponse ReportPeriod);

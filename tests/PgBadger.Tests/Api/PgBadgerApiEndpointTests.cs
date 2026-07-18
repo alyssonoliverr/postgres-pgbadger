@@ -39,7 +39,7 @@ public sealed class PgBadgerApiEndpointTests
         using var payload = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         payload.RootElement.GetProperty("source").GetString().Should().Be("source-a");
         payload.RootElement.GetProperty("totalQueries").GetInt64().Should().Be(2);
-        payload.RootElement.GetProperty("slowQueryCount").GetInt64().Should().Be(2);
+        payload.RootElement.GetProperty("slowQuerySampleCount").GetInt64().Should().Be(2);
         payload.RootElement.GetProperty("averageQueryDurationMs").GetDouble().Should().Be(1500.25);
     }
 

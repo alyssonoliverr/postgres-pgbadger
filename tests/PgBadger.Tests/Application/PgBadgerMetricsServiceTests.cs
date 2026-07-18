@@ -19,7 +19,7 @@ public sealed class PgBadgerMetricsServiceTests
             TotalErrors: 1,
             TotalConnections: 3,
             TotalSessions: 4,
-            SlowQueryCount: 1,
+            SlowQuerySampleCount: 1,
             SlowestQueryDurationMs: 100,
             AverageQueryDurationMs: 50,
             ReportPeriod: new ReportPeriodResponse(null, null));
